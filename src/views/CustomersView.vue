@@ -1,3 +1,4 @@
+<!-- eslint-disable -->
 <template>
   <div>
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -12,6 +13,7 @@
         <tr>
           <th>Name</th>
           <th>Email</th>
+          <th>Phone</th>
           <th>Created</th>
           <th>Actions</th>
         </tr>
@@ -20,9 +22,10 @@
         <tr v-for="c in customers" :key="c.id">
           <td>{{ c.name }}</td>
           <td>{{ c.email || "—" }}</td>
+          <td>{{ c.phone }}</td>
           <td>{{ new Date(c.created_at).toLocaleDateString() }}</td>
           <td>
-            <button class="btn btn-danger btn-sm" @click="remove(c.id)">🗑 Delete</button>
+            <button class="btn btn-danger btn-sm" @click="remove(c.id)">🗑 Archive</button>
           </td>
         </tr>
       </tbody>
@@ -37,11 +40,19 @@
           </div>
 
           <div class="modal-body">
+
             <label>Name</label>
-            <input v-model="name" class="form-control mb-2" />
+            <input v-model="name" class="form-control mb-2" placeholder="Customer name"/>
+
+            <label>Phone Number</label>
+            <input v-model="phone" class="form-control mb-2" placeholder="09XXXXXXXXX"/>
 
             <label>Email (optional)</label>
-            <input v-model="email" class="form-control mb-2" />
+            <input v-model="email" class="form-control mb-2" placeholder="example@gmail.com"/>
+
+            <label>Set Password</label>
+            <input type="password" v-model="password" class="form-control mb-2" placeholder="Password"/>
+
           </div>
 
           <div class="modal-footer">
@@ -59,11 +70,19 @@ import axios from "axios";
 
 export default {
   data() {
-    return { customers: [], name: "", email: "" };
+    return { 
+      customers: [], 
+      name: "", 
+      email: "", 
+      phone: "",
+      password: "",
+    };
   },
+
   async created() {
     this.load();
   },
+
   methods: {
     async load() {
       const res = await axios.get("/customers", {
@@ -73,24 +92,30 @@ export default {
     },
 
     async create() {
+      if (!this.name || !this.phone || !this.password) {
+        alert("Name, Phone & Password are required.");
+        return;
+      }
+
       await axios.post(
         "/customers",
-        { name: this.name, email: this.email },
+        { name: this.name, phone: this.phone, email: this.email, password: this.password },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
       this.name = "";
       this.email = "";
+      this.phone = "";
+      this.password = "";
+
       this.load();
 
-      const modal = bootstrap.Modal.getInstance(document.getElementById("addCustomerModal"));
-      modal.hide();
 
       alert("Customer added successfully!");
     },
 
     async remove(id) {
-      if (!confirm("Delete this customer?")) return;
+      if (!confirm("Archive this customer?")) return;
 
       await axios.delete(`/customers/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
