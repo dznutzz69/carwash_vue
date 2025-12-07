@@ -1,9 +1,8 @@
-<!-- eslint-disable -->
 <template>
   <div>
     <h2>💰 Payments</h2>
 
-    <table class="table table-bordered">
+    <table class="table table-bordered mt-3">
       <thead>
         <tr>
           <th>Customer</th>
@@ -16,29 +15,27 @@
 
       <tbody>
         <tr v-for="p in payments" :key="p.id">
-          <td>{{ p.appointment?.customer?.name || "Walk-in" }}</td>
+          <td>
+            {{ p.appointment?.user?.name ?? p.appointment?.customer?.name ?? 'Unknown' }}
+          </td>
           <td>{{ p.appointment?.service?.name }}</td>
           <td>₱{{ p.amount }}</td>
           <td>{{ p.status }}</td>
-
           <td>
-            <button
-              v-if="p.status !== 'paid'"
+            <button 
+              v-if="p.status !== 'paid'" 
               class="btn btn-success btn-sm"
               @click="pay(p)"
             >
-              Confirm Payment
+              Confirm
             </button>
-
             <span v-else class="text-success">✔ Paid</span>
           </td>
         </tr>
       </tbody>
     </table>
 
-    <p v-if="payments.length === 0" class="text-muted">
-      No payment records yet.
-    </p>
+    <p v-if="!payments.length" class="text-muted">No payments yet.</p>
   </div>
 </template>
 
@@ -60,13 +57,10 @@ export default {
         const res = await axios.get("/payments", {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
-
-        this.payments = Array.isArray(res.data)
-          ? res.data
-          : res.data.data || [];
-      } catch (e) {
-        console.error(e);
-        alert("⚠ Cannot connect to server.");
+        this.payments = res.data.data;
+      } catch (err) {
+        console.error(err);
+        alert("⚠ Error loading payments.");
       }
     },
 
@@ -76,8 +70,6 @@ export default {
         { status: "paid" },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
-
-      alert("💰 Payment Confirmed!");
       this.load();
     },
   },
